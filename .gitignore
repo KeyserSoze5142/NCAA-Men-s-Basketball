@@ -1,0 +1,5 @@
+data/
+model/*.parquet
+model/*.pkl
+model/__pycache__/
+update.log

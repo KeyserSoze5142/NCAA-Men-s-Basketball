@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Men's Basketball Schedule | CBB Model</title>
+<meta name="description" content="NCAA Division I men's basketball ratings and game predictions, updated twice a day.">
+<style>
+:root{--bg:#0b0f14;--nav:#161a24;--panel:#11161d;--head:#1a202b;--line:#232a35;--text:#e8ebf0;--mute:#9aa5b4;--acc:#58a6ff;--good:#4cc38a;--bad:#e5716b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 "Fira Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--acc);text-decoration:none}
+.shell{max-width:1240px;margin:18px auto 40px;padding:0 14px}
+/* top bar */
+.topbar{background:var(--nav);display:flex;align-items:center;gap:22px;padding:14px 24px 14px 62px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:19px;letter-spacing:.5px;color:var(--text)}
+.brand span{color:var(--acc);font-weight:400}
+.topbar a.nav{color:var(--text);font-size:15px;font-weight:500}
+.topbar a.nav.on{color:var(--acc)}
+.search{width:100%;background:var(--nav);border:1px solid #2b3340;border-top:0;color:var(--text);padding:9px 12px;font:inherit;font-size:14px;outline:none;display:block}
+.search::placeholder{color:var(--mute)}
+.page{max-width:1090px;margin:0 auto;padding:26px 0 0}
+/* criteria */
+fieldset.crit{border:1px solid #2f81c7;border-radius:5px;padding:12px 16px 14px;margin:0 0 22px;display:inline-flex;gap:14px;align-items:flex-end;flex-wrap:wrap;min-width:0}
+fieldset.crit legend{font-size:10.5px;letter-spacing:1px;color:var(--mute);padding:0 6px}
+.crit label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text)}
+.crit select,.crit input{background:var(--panel);color:var(--text);border:1px solid #2b3340;border-radius:4px;padding:6px 8px;font:inherit;color-scheme:dark}
+.crit a{padding-bottom:7px}
+.daybar{display:flex;align-items:center;gap:14px;background:var(--head);padding:8px 10px;font-weight:600;letter-spacing:.5px}
+.daybar button{background:none;border:0;color:var(--text);font:inherit;font-size:16px;cursor:pointer;padding:2px 8px}
+.count{color:var(--mute);font-size:12px;margin:10px 0}
+/* tables */
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--head);font-size:11px;letter-spacing:.6px;text-transform:uppercase;font-weight:600;color:var(--text);border-bottom:0}
+thead tr.grp th{text-align:center;border-bottom:1px solid var(--line)}
+tbody#games td:first-child{white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.rk{color:var(--mute);font-size:11.5px}.tm{color:var(--acc)}
+.tag{font-size:9.5px;letter-spacing:.5px;border:1px solid #333c4a;border-radius:3px;padding:0 4px;color:var(--mute);margin-left:6px;vertical-align:1px}
+.miss{color:var(--mute);font-size:12px;margin-top:3px}
+.ok{color:var(--good)}.no{color:var(--bad)}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}h2{font-size:17px;font-weight:600;margin:30px 0 6px}
+p.lead{color:var(--mute);font-size:12.5px;margin:0 0 14px;max-width:1000px}
+table.rt thead th{text-transform:none;font-size:13px;letter-spacing:0;cursor:pointer}
+table.rt td,table.rt th{padding:7px 10px}
+footer{color:var(--mute);font-size:12px;margin-top:26px}
+@media (max-width:700px){.topbar{padding-left:16px;gap:14px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="topbar">
+<a class="brand" href="#schedule">CBB<span>MODEL</span></a>
+<a class="nav" id="nav-schedule" href="#schedule">Basketball Schedule</a>
+<a class="nav" id="nav-ratings" href="#ratings">Ratings</a>
+<a class="nav" id="nav-about" href="#about">How the model works</a>
+</div>
+<input class="search" id="search" type="search" placeholder="Search for NCAA Teams" aria-label="Search for NCAA teams">
+
+<div class="page">
+<section id="view-schedule">
+<fieldset class="crit"><legend>CRITERIA</legend>
+<label>League<select id="league"><option>NCAA</option></select></label>
+<label>Date<input type="date" id="date"></label>
+<label>Conferences<select id="conf"><option value="">All Conferences</option></select></label>
+<a href="#schedule" id="clear">Clear</a>
+</fieldset>
+<div class="daybar"><button id="prev" aria-label="Previous day">‹</button><span id="daylabel"></span><button id="next" aria-label="Next day">›</button></div>
+<div class="count" id="gcount">Loading…</div>
+<div class="wrap"><table>
+<thead>
+<tr class="grp"><th colspan="3">Game info</th><th colspan="4">Predictions</th></tr>
+<tr><th>Time</th><th>Matchup</th><th>Result</th><th>Winner</th><th>Score</th><th>Spread</th><th class="r">Total</th></tr>
+</thead>
+<tbody id="games"></tbody>
+</table></div>
+</section>
+
+<section id="view-ratings" hidden>
+<h1>NCAA Men's Basketball</h1>
+<p class="lead">Adjusted efficiency ratings, 2026-27 season: points scored/allowed per 100 possessions, adjusted for opponent and venue (AdjEM = AdjO − AdjD, higher is better; AdjD lower is better; AdjT = possessions per 40 minutes). Fit on every Division I game. <span id="asof"></span></p>
+<div class="wrap"><table class="rt">
+<thead><tr><th data-k="rk">Rk</th><th data-k="team">Team</th><th data-k="conf">Conf</th><th class="r" data-k="em">AdjEM</th><th class="r" data-k="o">AdjO</th><th class="r" data-k="d">AdjD</th><th class="r" data-k="t">AdjT</th><th class="r" data-k="g">G</th></tr></thead>
+<tbody id="ratings"></tbody>
+</table></div>
+<h2>Upcoming games</h2>
+<p class="lead">The pick and the home margin also take in recent form, rest, a top-three scorer who did not play in the team's last game, altitude and recent overtime. They can differ from what the ratings above would give. The home margin is the number each side should cover half the time.</p>
+<div class="wrap"><table class="rt">
+<thead><tr><th>Date</th><th>Away</th><th>Home</th><th class="r">Pick</th><th class="r">Home margin</th><th class="r">Total</th><th class="r">Poss</th></tr></thead>
+<tbody id="upcoming"></tbody>
+</table></div>
+</section>
+
+<section id="view-about" hidden>
+<h1>How the model works</h1>
+<p class="lead">Data: ESPN box scores for every Division I game since 2020-21, refreshed twice a day.</p>
+<p><b>Ratings.</b> Offense, defense and tempo for each team, adjusted for opponent and venue, refit after every game day and started from last season's ratings.</p>
+<p><b>Game predictions.</b> Possessions come from the two teams' tempo. Each side's scoring comes from its offense against the other's defense, plus home court. Then: recent form, rest, a top-three scorer who missed the team's last game (about 0.9 points each), home teams at altitude (about 1.9 points) and overtime in the last three days (about half a point).</p>
+<p><b>Spread and win chance.</b> The spread is the median margin. Win chance assumes game margins vary around it by about <span id="sd">11.6</span> points.</p>
+<p><b>Past games.</b> Every number shown for a finished game was made using only games played before it. Nothing is recomputed afterwards.</p>
+<p><b>Accuracy.</b> On 2025-26, which the model never trained on: average margin miss 9.2 points, winner picked 72%, average total miss 13.8 points.</p>
+<p><b>"Did not play last game"</b> notes are read from box scores. They are not injury reports.</p>
+</section>
+<footer id="foot"></footer>
+</div>
+</div>
+<script>
+let D=null,sortK='rk',sortDir=1;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const VIEWS=['schedule','ratings','about'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'schedule';for(const k of VIEWS){$('view-'+k).hidden=k!==v;$('nav-'+k).classList.toggle('on',k===v)}
+  document.title=(v==='ratings'?"Men's Basketball Ratings":v==='about'?'How the model works':"Men's Basketball Schedule")+' | CBB Model'}
+addEventListener('hashchange',route);
+const fmtDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}).toUpperCase();
+function dates(){return [...new Set(D.games.map(x=>x.d))].sort()}
+function drawGames(){
+  const d=$('date').value,c=$('conf').value,q=$('search').value.trim().toLowerCase();
+  const g=D.games.filter(x=>x.d===d&&(!c||x.c.includes(c))&&(!q||x.a.toLowerCase().includes(q)||x.h.toLowerCase().includes(q)));
+  $('daylabel').textContent=fmtDay(d);$('gcount').textContent=g.length+' game'+(g.length===1?'':'s')+' on this date';
+  $('games').innerHTML=g.map(x=>{
+    const hf=x.wp>=50,pick=hf?x.h:x.a,pct=Math.min(hf?x.wp:100-x.wp,99.9);
+    let res='—';
+    if(x.done){const hw=x.fh>x.fa,ok=hw===hf;res=esc(hw?x.h:x.a)+' '+Math.max(x.fh,x.fa)+'–'+Math.min(x.fh,x.fa)+' <span class="'+(ok?'ok':'no')+'">'+(ok?'✓':'✗')+'</span>'}
+    const notes=[x.na,x.nh].filter(Boolean).map(n=>{const i=n.indexOf(': ');return '<div class="miss">'+esc(n.slice(0,i))+', did not play last game: '+esc(n.slice(i+2))+'</div>'}).join('');
+    const score=hf?esc(x.h)+' '+x.hs.toFixed(1)+'–'+x.as_.toFixed(1):esc(x.a)+' '+x.as_.toFixed(1)+'–'+x.hs.toFixed(1);
+    const spread=Math.abs(x.m)<0.05?'Pick':esc(x.m>0?x.h:x.a)+' −'+Math.abs(x.m).toFixed(1);
+    return '<tr><td>'+esc(x.tm)+'</td><td><span class="rk">#'+x.ar+'</span> <span class="tm">'+esc(x.a)+'</span> '+(x.n?'vs':'at')+' <span class="rk">#'+x.hr+'</span> <span class="tm">'+esc(x.h)+'</span><span class="tag">'+(x.n?'N':'HOME')+'</span>'+notes+'</td><td>'+res+'</td><td>'+esc(pick)+' ('+pct.toFixed(1)+'%)</td><td>'+score+'</td><td>'+spread+'</td><td class="r">'+x.t.toFixed(1)+'</td></tr>'}).join('')||'<tr><td colspan="7">No games match on this date.</td></tr>';
+}
+function drawRatings(){
+  const q=$('search').value.trim().toLowerCase();
+  const r=D.ratings.filter(x=>!q||x.team.toLowerCase().includes(q)).sort((a,b)=>{const u=a[sortK],v=b[sortK];return (typeof u==='string'?u.localeCompare(v):u-v)*sortDir});
+  $('ratings').innerHTML=r.map(x=>'<tr><td>'+x.rk+'</td><td>'+esc(x.team)+'</td><td>'+esc(x.conf)+'</td><td class="r">'+x.em.toFixed(1)+'</td><td class="r">'+x.o.toFixed(1)+'</td><td class="r">'+x.d.toFixed(1)+'</td><td class="r">'+x.t.toFixed(1)+'</td><td class="r">'+x.g+'</td></tr>').join('');
+  const up=D.games.filter(x=>!x.done&&(!q||x.a.toLowerCase().includes(q)||x.h.toLowerCase().includes(q)));
+  $('upcoming').innerHTML=up.map(x=>{const hf=x.wp>=50;return '<tr><td>'+x.d+'</td><td>'+esc(x.a)+'</td><td>'+(x.n?'vs ':'at ')+esc(x.h)+'</td><td class="r">'+esc(hf?x.h:x.a)+' '+Math.round(Math.min(hf?x.wp:100-x.wp,99.9))+'%</td><td class="r">'+(x.m>=0?'+':'−')+Math.abs(x.m).toFixed(1)+'</td><td class="r">'+x.t.toFixed(1)+'</td><td class="r">'+x.p+'</td></tr>'}).join('');
+}
+function shift(n){const ds=dates();let i=ds.indexOf($('date').value);if(i<0)i=Math.max(0,ds.findIndex(d=>d>$('date').value));i=Math.max(0,Math.min(ds.length-1,i+n));$('date').value=ds[i];drawGames()}
+function firstOpen(){const ds=dates();return ds.find(x=>x>D.asof&&D.games.some(g=>g.d===x&&!g.done))||ds[ds.length-1]}
+fetch('data.json?v='+Date.now()).then(r=>r.json()).then(d=>{
+  D=d;const ds=dates();$('date').min=ds[0];$('date').max=ds[ds.length-1];$('date').value=firstOpen();
+  $('conf').insertAdjacentHTML('beforeend',[...new Set(d.ratings.map(x=>x.conf).filter(Boolean))].sort().map(c=>'<option>'+esc(c)+'</option>').join(''));
+  $('asof').textContent='Through games of '+d.asof+'.';$('sd').textContent=d.sd;$('foot').textContent='Data updated '+(d.built||d.asof)+'. Predictions are estimates, not advice.';
+  drawGames();drawRatings();route();
+}).catch(()=>{$('gcount').textContent='Could not load the data file.'});
+$('date').addEventListener('change',drawGames);$('conf').addEventListener('change',drawGames);
+$('search').addEventListener('input',()=>{drawGames();drawRatings()});
+$('prev').addEventListener('click',()=>shift(-1));$('next').addEventListener('click',()=>shift(1));
+$('clear').addEventListener('click',e=>{e.preventDefault();$('conf').value='';$('search').value='';$('date').value=firstOpen();drawGames();drawRatings()});
+document.querySelectorAll('table.rt th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;if(sortK===k)sortDir=-sortDir;else{sortK=k;sortDir=(k==='em'||k==='o'||k==='t'||k==='g')?-1:1}drawRatings()}));
+</script>
+</body>
+</html>
