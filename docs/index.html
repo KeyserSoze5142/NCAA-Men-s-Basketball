@@ -98,6 +98,7 @@ footer{color:var(--mute);font-size:12px;margin-top:26px}
 <p class="lead">Data: ESPN box scores for every Division I game since 2020-21, refreshed twice a day.</p>
 <p><b>Ratings.</b> Offense, defense and tempo for each team, adjusted for opponent and venue, refit after every game day and started from last season's ratings.</p>
 <p><b>Game predictions.</b> Possessions come from the two teams' tempo. Each side's scoring comes from its offense against the other's defense, plus home court. Then: recent form, rest, a top-three scorer who missed the team's last game (about 0.9 points each), home teams at altitude (about 1.9 points) and overtime in the last three days (about half a point).</p>
+<p><b>Opponents outside Division I.</b> Every game with at least one Division I team is predicted, including games against Division II, III and NAIA schools. Those schools get their own rating from the few games they play against Division I teams, so their numbers are rougher (average margin miss about 14 points) and they are not listed in the ratings table.</p>
 <p><b>Spread and win chance.</b> The spread is the median margin. Win chance assumes game margins vary around it by about <span id="sd">11.6</span> points.</p>
 <p><b>Past games.</b> Every number shown for a finished game was made using only games played before it. Nothing is recomputed afterwards.</p>
 <p><b>Accuracy.</b> On 2025-26, which the model never trained on: average margin miss 9.2 points, winner picked 72%, average total miss 13.8 points.</p>
@@ -110,6 +111,7 @@ footer{color:var(--mute);font-size:12px;margin-top:26px}
 let D=null,sortK='rk',sortDir=1;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rk=n=>n?'<span class="rk">#'+n+'</span> ':'';
 const VIEWS=['schedule','ratings','about'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'schedule';for(const k of VIEWS){$('view-'+k).hidden=k!==v;$('nav-'+k).classList.toggle('on',k===v)}
   document.title=(v==='ratings'?"Men's Basketball Ratings":v==='about'?'How the model works':"Men's Basketball Schedule")+' | CBB Model'}
@@ -127,7 +129,7 @@ function drawGames(){
     const notes=[x.na,x.nh].filter(Boolean).map(n=>{const i=n.indexOf(': ');return '<div class="miss">'+esc(n.slice(0,i))+', did not play last game: '+esc(n.slice(i+2))+'</div>'}).join('');
     const score=hf?esc(x.h)+' '+x.hs.toFixed(1)+'–'+x.as_.toFixed(1):esc(x.a)+' '+x.as_.toFixed(1)+'–'+x.hs.toFixed(1);
     const spread=Math.abs(x.m)<0.05?'Pick':esc(x.m>0?x.h:x.a)+' −'+Math.abs(x.m).toFixed(1);
-    return '<tr><td>'+esc(x.tm)+'</td><td><span class="rk">#'+x.ar+'</span> <span class="tm">'+esc(x.a)+'</span> '+(x.n?'vs':'at')+' <span class="rk">#'+x.hr+'</span> <span class="tm">'+esc(x.h)+'</span><span class="tag">'+(x.n?'N':'HOME')+'</span>'+notes+'</td><td>'+res+'</td><td>'+esc(pick)+' ('+pct.toFixed(1)+'%)</td><td>'+score+'</td><td>'+spread+'</td><td class="r">'+x.t.toFixed(1)+'</td></tr>'}).join('')||'<tr><td colspan="7">No games match on this date.</td></tr>';
+    return '<tr><td>'+esc(x.tm)+'</td><td>'+rk(x.ar)+'<span class="tm">'+esc(x.a)+'</span> '+(x.n?'vs':'at')+' '+rk(x.hr)+'<span class="tm">'+esc(x.h)+'</span><span class="tag">'+(x.n?'N':'HOME')+'</span>'+notes+'</td><td>'+res+'</td><td>'+esc(pick)+' ('+pct.toFixed(1)+'%)</td><td>'+score+'</td><td>'+spread+'</td><td class="r">'+x.t.toFixed(1)+'</td></tr>'}).join('')||'<tr><td colspan="7">No games match on this date.</td></tr>';
 }
 function drawRatings(){
   const q=$('search').value.trim().toLowerCase();

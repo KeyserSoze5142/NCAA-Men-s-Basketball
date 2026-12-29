@@ -4,19 +4,21 @@ G=pd.read_parquet('games.parquet')
 G=G[G.home_id.notna()&G.away_id.notna()].copy()
 G['done']=(G.status_type_completed==True)&G.home_score.notna()&(G.home_score+G.away_score>40)
 
-def run_season(g, prior, P):
+def run_season(g, prior, P, prior_d1=frozenset()):
     """walk-forward: for each date predict with ratings fit on prior dates. prior: dict team->(o,d,t)"""
     lam,lam_t,hl=P['lam'],P['lam_t'],P['hl']
     done=g[g.done]
     cnt=pd.concat([done.home_id,done.away_id]).value_counts()
     allc=pd.concat([g.home_id,g.away_id]).value_counts()
-    d1=set(allc[allc>=12].index)|set(prior.keys())&set(allc[allc>=8].index)
-    teams=sorted(d1)+['NOND1']; ix={t:i for i,t in enumerate(teams)}; n=len(teams)
+    d1=set(allc[allc>=12].index)|set(prior_d1)&set(allc[allc>=8].index)
+    d1={t for t in d1 if float(t)>0}
+    others=sorted(t for t in allc.index if t not in d1 and float(t)>0)
+    teams=sorted(d1)+others+['NOND1']; ix={t:i for i,t in enumerate(teams)}; n=len(teams)
     gi=lambda t: ix.get(t,n-1)
     o0=np.zeros(n);d0=np.zeros(n);t0=np.zeros(n)
     for t,i in ix.items():
         if t in prior: o0[i],d0[i],t0[i]=prior[t]
-        elif t=='NOND1': o0[i],d0[i]=P['nond1'],P['nond1']
+        elif t=='NOND1' or t not in d1: o0[i],d0[i]=P['nond1'],P['nond1']
         else: o0[i],d0[i]=P['newd1'],P['newd1']
     mu=P['mu'];mut=P['mut']
     # params: [o(n), d(n), hca, mu_adj]
@@ -39,7 +41,7 @@ def run_season(g, prior, P):
         for r in day.itertuples():
             i,j=gi(r.home_id),gi(r.away_id); hh=0 if r.neutral else 1
             ph=m+o[i]-d[j]+hh*h/2; pa=m+o[j]-d[i]-hh*h/2; ps=mt+tt[i]+tt[j]
-            preds.append((r.game_id,ps*(ph-pa)/100,ps*(ph+pa)/100,ps,o[i]-o0[i]*0,d[i],o[j],d[j],i==n-1 or j==n-1))
+            preds.append((r.game_id,ps*(ph-pa)/100,ps*(ph+pa)/100,ps,o[i]-o0[i]*0,d[i],o[j],d[j],(r.home_id not in d1) or (r.away_id not in d1)))
         for r in day[day.done].itertuples():
             i,j=gi(r.home_id),gi(r.away_id); hh=0 if r.neutral else 1
             ps=r.poss if r.poss==r.poss else (mut)
@@ -55,13 +57,13 @@ def run_season(g, prior, P):
     # final ratings
     fin={t:(o[ix[t]],d[ix[t]],tt[ix[t]]) for t in teams if t!='NOND1'} if nobs>0 else {}
     pr=pd.DataFrame(preds,columns=['game_id','pm','pt','pposs','oh','dh','oa','da','nond1'])
-    return pr,fin,dict(hca=h,mu=m,mut=mt)
+    return pr,fin,dict(hca=h,mu=m,mut=mt,d1=d1)
 
 def run_all(P,seasons=range(2021,2028),verbose=False):
-    prior={};out=[];fins={}
+    prior={};out=[];fins={};pd1=frozenset()
     for y in seasons:
         g=G[G.season==y]
-        pr,fin,misc=run_season(g,prior,P)
+        pr,fin,misc=run_season(g,prior,P,pd1);pd1=frozenset(misc['d1'])
         pr['season']=y;out.append(pr);fins[y]=(fin,misc)
         prior={t:(P['rho']*v[0],P['rho']*v[1],P['rho_t']*v[2]) for t,v in fin.items()}
     pr=pd.concat(out).merge(G[['game_id','date','home_location','away_location','home_score','away_score','neutral','done','home_id','away_id']],on='game_id')

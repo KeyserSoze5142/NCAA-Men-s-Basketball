@@ -34,7 +34,7 @@ rt=pd.DataFrame(rows).sort_values('em',ascending=False).reset_index(drop=True);r
 rk=dict(zip(rt.id,rt.rk))
 print(len(rt));print(rt.head(12).to_string());print(rt.tail(3).to_string());print(misc)
 last=pr[(pr.season==2027)&pr.done].date.max()
-x=pr[(pr.season==2027)&(pr.date>=last-pd.Timedelta(days=21))&(pr.date<=last+pd.Timedelta(days=10))&~pr.nond1].copy()
+x=pr[(pr.season==2027)&(pr.date>=last-pd.Timedelta(days=21))&(pr.date<=last+pd.Timedelta(days=10))&(pr.home_id>0)&(pr.away_id>0)].copy()
 tmz=pd.read_parquet(os.environ.get('DATA_DIR','data/hoopR-mbb-data').rstrip('/')+'/mbb/schedules/parquet/mbb_schedule_2027.parquet',columns=['game_id','game_date_time','time_valid']).drop_duplicates('game_id')
 tmz['game_id']=tmz.game_id.astype('int64');x=x.merge(tmz,on='game_id',how='left')
 x['tm']=[t.strftime('%-I:%M %p') if (v is True or v==True) and pd.notna(t) else 'TBD' for t,v in zip(x.game_date_time,x.time_valid)]

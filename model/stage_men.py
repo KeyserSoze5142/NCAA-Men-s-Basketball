@@ -71,7 +71,11 @@ for mo,nm in [([11],'Nov'),([12],'Dec'),([1,2],'Jan-Feb'),([3,4],'Mar+')]:
 trf=pr[ok&pr.season.between(2022,2026)]
 m2=Ridge(alpha=0.01).fit(trf[f2],trf.hm);pr['m2']=m2.predict(pr[f2]);trf=pr.loc[trf.index]
 qr=QuantileRegressor(quantile=0.5,alpha=0,solver='highs').fit(trf.sample(12000,random_state=2)[full],trf.sample(12000,random_state=2).hm);lt=LinearRegression().fit(trf[ft],trf.tot)
-pr['margin']=qr.predict(pr[full]);pr['total']=lt.predict(pr[ft]);sd=float((trf.hm-qr.predict(trf[full])).std());pr['wp']=norm.cdf(pr.margin/sd)
+pr['margin']=qr.predict(pr[full])
+side=pr.home_conference_id.notna().astype(int)-pr.away_conference_id.notna().astype(int)
+zz=pr[pr.done&pr.nond1&(side!=0)&pr.season.between(2022,2026)];nb=float(((zz.hm-zz.margin)*side[zz.index]).median());print('non-D1 opponent correction',round(nb,2),'pts, n',len(zz))
+pr['margin']=pr.margin+nb*side*pr.nond1.astype(int)
+pr['total']=lt.predict(pr[ft]);sd=float((trf.hm-qr.predict(trf[full])).std());pr['wp']=norm.cdf(pr.margin/sd)
 print('PROD coefs',dict(zip(full,qr.coef_.round(3))),round(qr.intercept_,3),'sd',round(sd,2))
 z=pr[ok&(pr.season==2027)];ev('2026-27 season to date',z.margin,z,z.total)
 # calibration of wp on 2027
